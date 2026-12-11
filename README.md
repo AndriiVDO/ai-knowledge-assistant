@@ -383,6 +383,7 @@ npm run build
 - [x] Automated backend tests
 - [x] Docker Compose for PostgreSQL
 - [x] Automatic PostgreSQL schema initialization
+- [x] GitHub Actions CI: backend tests, frontend type check, lint and build
 
 ### Planned
 
@@ -392,7 +393,6 @@ npm run build
 - [ ] Add authentication and multi-user support
 - [ ] Improve document processing and validation
 - [ ] Containerize the backend and frontend
-- [ ] Configure CI/CD with GitHub Actions
 - [ ] Deploy the application
 
 ## Project Status
