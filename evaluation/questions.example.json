@@ -1,0 +1,13 @@
+{
+  "pdf": "evaluation/sample_handbook.pdf",
+  "questions": [
+    {"question": "Can the power cord be put in water?", "expected_pages": [1]},
+    {"question": "At what age can children be near the machine?", "expected_pages": [1]},
+    {"question": "How long should I wait for the green light after pressing the power button?", "expected_pages": [2]},
+    {"question": "Up to which mark should the water tank be filled?", "expected_pages": [2]},
+    {"question": "How often must the machine be descaled?", "expected_pages": [3]},
+    {"question": "Can the milk jug go in the dishwasher?", "expected_pages": [3]},
+    {"question": "What does it mean when the red light blinks three times?", "expected_pages": [4]},
+    {"question": "How many months does the warranty last?", "expected_pages": [4]}
+  ]
+}
