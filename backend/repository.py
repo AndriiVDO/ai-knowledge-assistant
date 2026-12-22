@@ -181,25 +181,15 @@ def search_keyword_chunks(
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                WITH query_terms AS (
-                    SELECT plainto_tsquery('german', %s) AS original_query
-                ),
-                expanded_query AS (
-                    SELECT to_tsquery(
-                        'german',
-                        string_agg(
-                            quote_literal(lexeme),
-                            ' | '
-                        )
-                    ) AS search_query
-                    FROM query_terms,
-                    unnest(
-                        tsvector_to_array(
-                            to_tsvector(
-                                'german',
-                                query_terms.original_query::text
-                            )
-                        )
+                WITH expanded_query AS (
+                    -- The lexemes are already stemmed, so cast them to tsquery
+                    -- directly. to_tsquery() would stem them a second time.
+                    SELECT string_agg(
+                        quote_literal(lexeme),
+                        ' | '
+                    )::tsquery AS search_query
+                    FROM unnest(
+                        tsvector_to_array(to_tsvector('german', %s))
                     ) AS lexeme
                 )
                 SELECT
