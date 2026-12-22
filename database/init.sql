@@ -36,3 +36,8 @@ CREATE TABLE IF NOT EXISTS document_chunks (
 -- Index for retrieving chunks by document
 CREATE INDEX IF NOT EXISTS idx_chunks_document_id
 ON document_chunks(document_id);
+
+-- Index for German full-text search over chunk content
+CREATE INDEX IF NOT EXISTS idx_chunks_content_fts_de
+ON document_chunks
+USING GIN (to_tsvector('german', content));

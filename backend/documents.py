@@ -7,13 +7,14 @@ from backend.search import semantic_search
 from backend.embeddings import embed_query
 from backend.repository import search_similar_chunks
 from backend.indexing import index_document
-from backend.rag import retrieve_context
+from backend.rag import SearchMode, retrieve_context
 from backend.llm import generate_answer
 from fastapi import APIRouter, File, HTTPException, UploadFile
 import httpx
 from ollama import ResponseError
 from backend.repository import get_all_documents
 from backend.repository import delete_document
+from backend.repository import get_document_filename
 
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1)
@@ -21,7 +22,9 @@ class SearchRequest(BaseModel):
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1)
-    top_k: int = Field(default=2, ge=1, le=10)
+    top_k: int = Field(default=3, ge=1, le=10)
+    min_score: float | None = Field(default=None, ge=-1.0, le=1.0)
+    search_mode: SearchMode = "hybrid"
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -204,16 +207,16 @@ def search_document(document_id: str, request: SearchRequest):
         "results": results
     }
 
-
-
 @router.post("/{document_id}/index")
 def index_uploaded_document(document_id: str):
+    """Re-index a document while preserving its original filename."""
+
     try:
         document_uuid = UUID(document_id)
     except ValueError:
         raise HTTPException(
             status_code=400,
-            detail="Invalid document ID"
+            detail="Invalid document ID",
         )
 
     file_path = UPLOAD_DIR / f"{document_uuid}.pdf"
@@ -221,23 +224,30 @@ def index_uploaded_document(document_id: str):
     if not file_path.is_file():
         raise HTTPException(
             status_code=404,
-            detail="Document not found"
+            detail="Document not found",
+        )
+
+    original_filename = get_document_filename(str(document_uuid))
+
+    if original_filename is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document metadata not found",
         )
 
     try:
         result = index_document(
             document_id=str(document_uuid),
-            filename=file_path.name,
+            filename=original_filename,
             file_path=file_path,
         )
     except ValueError as error:
         raise HTTPException(
             status_code=422,
-            detail=str(error)
-        )
+            detail=str(error),
+        ) from error
 
     return result
-
 
 @router.post("/{document_id}/ask")
 def ask_document(document_id: str, request: AskRequest):
@@ -262,6 +272,8 @@ def ask_document(document_id: str, request: AskRequest):
         document_id=str(document_uuid),
         question=request.question,
         top_k=request.top_k,
+        min_score=request.min_score,
+        search_mode=request.search_mode,
     )
 
     if not rag_data["sources"]:

@@ -22,6 +22,7 @@ Upload PDF documents, search their content semantically, and ask questions using
 
 - Multilingual embeddings using `intfloat/multilingual-e5-small`
 - Semantic vector search with PostgreSQL and pgvector
+- Hybrid retrieval for AI answers: vector search and German full-text search combined with Reciprocal Rank Fusion
 - Retrieval of relevant PDF text chunks
 - Local LLM integration using Ollama and Qwen2.5
 - Optional OpenAI API integration
