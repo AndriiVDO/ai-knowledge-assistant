@@ -7,7 +7,7 @@ from backend.search import semantic_search
 from backend.embeddings import embed_query
 from backend.repository import search_similar_chunks
 from backend.indexing import index_document
-from backend.rag import retrieve_context
+from backend.rag import SearchMode, retrieve_context
 from backend.llm import generate_answer
 from fastapi import APIRouter, File, HTTPException, UploadFile
 import httpx
@@ -24,6 +24,7 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1)
     top_k: int = Field(default=3, ge=1, le=10)
     min_score: float | None = Field(default=None, ge=-1.0, le=1.0)
+    search_mode: SearchMode = "hybrid"
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -272,6 +273,7 @@ def ask_document(document_id: str, request: AskRequest):
         question=request.question,
         top_k=request.top_k,
         min_score=request.min_score,
+        search_mode=request.search_mode,
     )
 
     if not rag_data["sources"]:

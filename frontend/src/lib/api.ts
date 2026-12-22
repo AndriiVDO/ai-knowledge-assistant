@@ -29,7 +29,8 @@ export async function uploadDocument(file: File): Promise<UploadedDocument> {
 export type SourceReference = {
   page: number;
   chunk_id: number;
-  score: number;
+  score: number | null;
+  matched_by: ("semantic" | "keyword")[];
 };
 
 export type AskResponse = {

@@ -36,6 +36,33 @@ def test_rrf_uses_ranks_and_ignores_original_scores():
     assert [item["chunk_id"] for item in results] == [1, 2]
 
 
+def test_rrf_keeps_similarity_separate_from_rrf_score():
+    results = hs.reciprocal_rank_fusion([chunk(1, score=0.89)], [chunk(2)])
+
+    assert results[0]["similarity"] == 0.89
+    assert results[0]["score"] == round(1 / 61, 6)
+    assert results[1]["similarity"] is None
+
+
+def test_min_score_excludes_keyword_only_matches(monkeypatch):
+    received = {}
+
+    def fake_semantic(document_id, query_embedding, top_k, min_score):
+        received["min_score"] = min_score
+        return [chunk(1, score=0.9)]
+
+    monkeypatch.setattr(hs, "embed_query", lambda query: [0.0] * 384)
+    monkeypatch.setattr(hs, "search_similar_chunks", fake_semantic)
+    monkeypatch.setattr(
+        hs, "search_keyword_chunks", lambda **kwargs: [chunk(2)]
+    )
+
+    results = hs.hybrid_search("document", "Varianz", min_score=0.8)
+
+    assert received["min_score"] == 0.8
+    assert [item["chunk_id"] for item in results] == [1]
+
+
 def test_rrf_breaks_ties_by_chunk_id():
     results = hs.reciprocal_rank_fusion([chunk(7)], [chunk(3)])
 
@@ -55,7 +82,7 @@ def test_rrf_rejects_non_positive_k(k):
 def test_hybrid_search_requests_candidates_and_limits_results(monkeypatch):
     calls = {}
 
-    def fake_semantic(document_id, query_embedding, top_k):
+    def fake_semantic(document_id, query_embedding, top_k, min_score):
         calls["semantic"] = top_k
         return [chunk(1), chunk(2), chunk(3)]
 

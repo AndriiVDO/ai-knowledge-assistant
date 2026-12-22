@@ -11,7 +11,11 @@ def reciprocal_rank_fusion(
     keyword_results: list[dict],
     k: int = 60,
 ) -> list[dict]:
-    """Combine semantic and keyword rankings using RRF."""
+    """Combine semantic and keyword rankings using RRF.
+
+    "score" is the RRF score and only orders results within one query.
+    "similarity" is the cosine similarity, or None for keyword-only matches.
+    """
 
     if k <= 0:
         raise ValueError("k must be positive")
@@ -31,11 +35,15 @@ def reciprocal_rank_fusion(
                     "page": result["page"],
                     "text": result["text"],
                     "score": 0.0,
+                    "similarity": None,
                     "matched_by": [],
                 }
 
             combined[chunk_id]["score"] += 1.0 / (k + rank)
             combined[chunk_id]["matched_by"].append(search_type)
+
+            if search_type == "semantic":
+                combined[chunk_id]["similarity"] = result["score"]
 
     ranked = sorted(
         combined.values(),
@@ -52,8 +60,13 @@ def hybrid_search(
     document_id: str,
     query: str,
     top_k: int = 3,
+    min_score: float | None = None,
 ) -> list[dict]:
-    """Retrieve and combine semantic and keyword search results."""
+    """Retrieve and combine semantic and keyword search results.
+
+    When min_score is set, only chunks whose cosine similarity reaches it are
+    returned. Keyword matches can then improve the order but not add chunks.
+    """
 
     if not query.strip():
         raise ValueError("Search query cannot be empty")
@@ -69,6 +82,7 @@ def hybrid_search(
         document_id=document_id,
         query_embedding=query_embedding,
         top_k=candidate_count,
+        min_score=min_score,
     )
 
     keyword_results = search_keyword_chunks(
@@ -81,5 +95,12 @@ def hybrid_search(
         semantic_results,
         keyword_results,
     )
+
+    if min_score is not None:
+        fused_results = [
+            result
+            for result in fused_results
+            if result["similarity"] is not None
+        ]
 
     return fused_results[:top_k]
