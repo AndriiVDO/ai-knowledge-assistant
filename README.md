@@ -338,6 +338,20 @@ The automated test suite covers functionality such as:
 
 Document deletion API tests use mocks to avoid modifying real database records and PDFs.
 
+### Retrieval evaluation
+
+To measure how often retrieval finds the right PDF page, describe questions and the pages that answer them in a JSON file and run the evaluation from the repository root:
+
+```powershell
+python -m evaluation.evaluate_retrieval evaluation/questions.example.json
+python -m evaluation.evaluate_retrieval my_questions.json --top-k 5 --min-hit-rate 0.8
+python -m evaluation.evaluate_retrieval my_questions.json --chunk-size 500 --overlap 100
+```
+
+The script uses the same PDF extraction, chunking and embedding model as the application but keeps everything in memory, so it needs neither PostgreSQL nor Ollama. It reports the hit rate (expected page in the top results), Hit@1 and MRR, and lists every miss. Changing `--chunk-size`, `--overlap` or `--top-k` shows whether a change improves retrieval.
+
+The example question set uses a small fictional PDF (`evaluation/sample_handbook.pdf`). For meaningful numbers, create a question file for your own documents.
+
 ### Frontend checks
 
 From the `frontend` directory:
@@ -383,6 +397,7 @@ npm run build
 - [x] Automated backend tests
 - [x] Docker Compose for PostgreSQL
 - [x] Automatic PostgreSQL schema initialization
+- [x] GitHub Actions CI: backend tests, frontend type check, lint and build
 
 ### Planned
 
@@ -392,7 +407,6 @@ npm run build
 - [ ] Add authentication and multi-user support
 - [ ] Improve document processing and validation
 - [ ] Containerize the backend and frontend
-- [ ] Configure CI/CD with GitHub Actions
 - [ ] Deploy the application
 
 ## Project Status
