@@ -24,7 +24,7 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1)
     top_k: int = Field(default=3, ge=1, le=10)
     min_score: float | None = Field(default=None, ge=-1.0, le=1.0)
-    search_mode: SearchMode = "hybrid"
+    search_mode: SearchMode = "semantic"
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 

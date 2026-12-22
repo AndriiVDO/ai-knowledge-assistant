@@ -1,0 +1,25 @@
+{
+  "pdf": "evaluation/sample_german_manual.pdf",
+  "questions": [
+    {"type": "exact", "question": "Was bedeutet der Fehlercode E18?", "expected_pages": [6]},
+    {"type": "exact", "question": "Was ist bei E31 zu tun?", "expected_pages": [6]},
+    {"type": "exact", "question": "Wie lautet die Modellnummer NW7?", "expected_pages": [7]},
+    {"type": "exact", "question": "Wie oft muss das Flusensieb gereinigt werden?", "expected_pages": [5]},
+    {"type": "exact", "question": "Wozu dient das Aquastop-Ventil?", "expected_pages": [2]},
+    {"type": "exact", "question": "Wie lange dauert das Programm Eco 40-60?", "expected_pages": [3]},
+    {"type": "exact", "question": "In welche Kammer gehört Weichspüler?", "expected_pages": [4]},
+    {"type": "exact", "question": "Wie lange gilt die Garantie auf den Motor?", "expected_pages": [8]},
+    {"type": "paraphrase", "question": "Wie schwer ist die Maschine?", "expected_pages": [1]},
+    {"type": "paraphrase", "question": "Darf mein sechsjähriger Sohn allein in die Nähe der Maschine?", "expected_pages": [1]},
+    {"type": "paraphrase", "question": "Was muss ich nach der Lieferung zuerst abschrauben?", "expected_pages": [2]},
+    {"type": "paraphrase", "question": "Ich habe nur wenig Zeit, welches Programm ist am schnellsten?", "expected_pages": [3]},
+    {"type": "paraphrase", "question": "Kann ich die Wäsche erst morgen früh starten lassen?", "expected_pages": [3]},
+    {"type": "paraphrase", "question": "Warum riecht die Maschine schlecht?", "expected_pages": [5]},
+    {"type": "paraphrase", "question": "Wie laut ist das Gerät?", "expected_pages": [7]},
+    {"type": "paraphrase", "question": "Was brauche ich, um etwas umsonst reparieren zu lassen?", "expected_pages": [8]},
+    {"type": "unanswerable", "question": "Welche Rolle spielt die Photosynthese bei Pflanzen?", "expected_pages": []},
+    {"type": "unanswerable", "question": "Wer hat die Fußball-Weltmeisterschaft 2014 gewonnen?", "expected_pages": []},
+    {"type": "unanswerable", "question": "Wie verbinde ich die Waschmaschine mit dem WLAN?", "expected_pages": []},
+    {"type": "unanswerable", "question": "Was kostet die Waschmaschine?", "expected_pages": []}
+  ]
+}

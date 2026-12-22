@@ -5,7 +5,7 @@ import pytest
 from backend import rag
 
 
-def test_hybrid_mode_is_default(monkeypatch):
+def test_hybrid_mode_returns_similarity_and_match_type(monkeypatch):
     captured = {}
 
     def fake_hybrid_search(**kwargs):
@@ -31,7 +31,9 @@ def test_hybrid_mode_is_default(monkeypatch):
 
     monkeypatch.setattr(rag, "hybrid_search", fake_hybrid_search)
 
-    result = rag.retrieve_context("document", "Varianz?", top_k=2)
+    result = rag.retrieve_context(
+        "document", "Varianz?", top_k=2, search_mode="hybrid"
+    )
 
     assert captured == {
         "document_id": "document",
@@ -53,10 +55,10 @@ def test_hybrid_mode_is_default(monkeypatch):
             "matched_by": ["keyword"],
         },
     ]
-    assert "[Source: page 2, chunk 4]\nVarianz" in result["context"]
+    assert "[Page 2]\nVarianz" in result["context"]
 
 
-def test_semantic_mode_uses_only_vector_search(monkeypatch):
+def test_default_mode_uses_only_vector_search(monkeypatch):
     def fail(**kwargs):
         raise AssertionError("hybrid search must not run")
 
@@ -70,9 +72,7 @@ def test_semantic_mode_uses_only_vector_search(monkeypatch):
         ],
     )
 
-    result = rag.retrieve_context(
-        "document", "Varianz?", search_mode="semantic"
-    )
+    result = rag.retrieve_context("document", "Varianz?")
 
     assert result["sources"] == [
         {
