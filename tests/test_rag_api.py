@@ -13,7 +13,7 @@ DOCUMENT_ID = "5756cef4-461f-4b00-81e4-68ccdc1c86d3"
 def test_ask_document_success(monkeypatch):
     """Test RAG API without running real AI models."""
 
-    def fake_retrieve_context(document_id, question, top_k):
+    def fake_retrieve_context(document_id, question, top_k, min_score=None):
         return {
             "question": question,
             "context": "[Source: page 1, chunk 2]\nVar(X) = E(X²) - µ²",
@@ -94,8 +94,7 @@ def test_ask_document_no_indexed_content(monkeypatch):
     monkeypatch.setattr(
         documents,
         "retrieve_context",
-        lambda document_id, question, top_k: {
-            "question": question,
+        lambda document_id, question, top_k, min_score=None: {            "question": question,
             "context": "",
             "sources": [],
         },
@@ -115,8 +114,7 @@ def test_ask_document_ollama_timeout(monkeypatch):
     monkeypatch.setattr(
         documents,
         "retrieve_context",
-        lambda document_id, question, top_k: {
-            "question": question,
+        lambda document_id, question, top_k, min_score=None: {            "question": question,
             "context": "[Source: page 1, chunk 1]\nTest content",
             "sources": [
                 {"page": 1, "chunk_id": 1, "score": 0.9}
@@ -148,8 +146,7 @@ def test_ask_document_ollama_unavailable(monkeypatch):
     monkeypatch.setattr(
         documents,
         "retrieve_context",
-        lambda document_id, question, top_k: {
-            "question": question,
+        lambda document_id, question, top_k, min_score=None: {            "question": question,
             "context": "[Source: page 1, chunk 1]\nTest content",
             "sources": [
                 {"page": 1, "chunk_id": 1, "score": 0.9}
@@ -173,3 +170,55 @@ def test_ask_document_ollama_unavailable(monkeypatch):
 
     assert response.status_code == 503
     assert response.json()["detail"] == "AI model service is unavailable"
+
+
+def test_ask_document_passes_min_score(monkeypatch):
+    """Verify that the API forwards retrieval parameters."""
+
+    captured = {}
+
+    def fake_retrieve_context(
+        document_id,
+        question,
+        top_k,
+        min_score=None,
+    ):
+        captured["document_id"] = document_id
+        captured["question"] = question
+        captured["top_k"] = top_k
+        captured["min_score"] = min_score
+
+        return {
+            "question": question,
+            "context": "[Source: page 1, chunk 1]\nTest content",
+            "sources": [
+                {"page": 1, "chunk_id": 1, "score": 0.85}
+            ],
+        }
+
+    monkeypatch.setattr(
+        documents,
+        "retrieve_context",
+        fake_retrieve_context,
+    )
+
+    monkeypatch.setattr(
+        documents,
+        "generate_answer",
+        lambda question, context: "Test answer",
+    )
+
+    response = client.post(
+        f"/documents/{DOCUMENT_ID}/ask",
+        json={
+            "question": "What is variance?",
+            "top_k": 5,
+            "min_score": 0.65,
+        },
+    )
+
+    assert response.status_code == 200
+    assert captured["document_id"] == DOCUMENT_ID
+    assert captured["question"] == "What is variance?"
+    assert captured["top_k"] == 5
+    assert captured["min_score"] == 0.65

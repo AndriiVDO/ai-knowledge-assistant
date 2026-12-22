@@ -1,0 +1,85 @@
+
+from backend.embeddings import embed_query
+from backend.repository import (
+    search_keyword_chunks,
+    search_similar_chunks,
+)
+
+
+def reciprocal_rank_fusion(
+    semantic_results: list[dict],
+    keyword_results: list[dict],
+    k: int = 60,
+) -> list[dict]:
+    """Combine semantic and keyword rankings using RRF."""
+
+    if k <= 0:
+        raise ValueError("k must be positive")
+
+    combined = {}
+
+    for search_type, results in (
+        ("semantic", semantic_results),
+        ("keyword", keyword_results),
+    ):
+        for rank, result in enumerate(results, start=1):
+            chunk_id = result["chunk_id"]
+
+            if chunk_id not in combined:
+                combined[chunk_id] = {
+                    "chunk_id": chunk_id,
+                    "page": result["page"],
+                    "text": result["text"],
+                    "score": 0.0,
+                    "matched_by": [],
+                }
+
+            combined[chunk_id]["score"] += 1.0 / (k + rank)
+            combined[chunk_id]["matched_by"].append(search_type)
+
+    ranked = sorted(
+        combined.values(),
+        key=lambda item: (-item["score"], item["chunk_id"]),
+    )
+
+    for result in ranked:
+        result["score"] = round(result["score"], 6)
+
+    return ranked
+
+
+def hybrid_search(
+    document_id: str,
+    query: str,
+    top_k: int = 3,
+) -> list[dict]:
+    """Retrieve and combine semantic and keyword search results."""
+
+    if not query.strip():
+        raise ValueError("Search query cannot be empty")
+
+    if not 1 <= top_k <= 10:
+        raise ValueError("top_k must be between 1 and 10")
+
+    candidate_count = min(top_k * 3, 10)
+
+    query_embedding = embed_query(query)
+
+    semantic_results = search_similar_chunks(
+        document_id=document_id,
+        query_embedding=query_embedding,
+        top_k=candidate_count,
+    )
+
+    keyword_results = search_keyword_chunks(
+        document_id=document_id,
+        query=query,
+        top_k=candidate_count,
+    )
+
+    fused_results = reciprocal_rank_fusion(
+        semantic_results,
+        keyword_results,
+    )
+
+    return fused_results[:top_k]

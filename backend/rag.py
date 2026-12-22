@@ -3,27 +3,27 @@ from backend.embeddings import embed_query
 from backend.repository import search_similar_chunks
 
 
+
 def retrieve_context(
     document_id: str,
     question: str,
     top_k: int = 3,
+    min_score: float | None = None,
 ) -> dict:
     """Retrieve relevant chunks and prepare LLM context."""
 
     if not question.strip():
         raise ValueError("Question cannot be empty")
 
-    # Generate embedding for the question
     query_embedding = embed_query(question)
 
-    # Search stored vectors in PostgreSQL
     results = search_similar_chunks(
         document_id=document_id,
         query_embedding=query_embedding,
         top_k=top_k,
+        min_score=min_score,
     )
 
-    # Build context with source references
     context_parts = []
     sources = []
 

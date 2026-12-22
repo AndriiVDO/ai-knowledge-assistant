@@ -80,15 +80,20 @@ def save_document(
     }
 
 
+
 def search_similar_chunks(
     document_id: str,
     query_embedding: np.ndarray,
     top_k: int = 3,
+    min_score: float | None = None,
 ) -> list[dict]:
-    """Search stored embeddings using pgvector."""
+    """Search document chunks using cosine similarity."""
 
     if not 1 <= top_k <= 10:
         raise ValueError("top_k must be between 1 and 10")
+
+    if min_score is not None and not -1.0 <= min_score <= 1.0:
+        raise ValueError("min_score must be between -1 and 1")
 
     query_vector = np.asarray(query_embedding, dtype=np.float32)
 
@@ -108,13 +113,114 @@ def search_similar_chunks(
                     1 - (embedding <=> %s) AS similarity
                 FROM document_chunks
                 WHERE document_id = %s
+                  AND (
+                      %s::double precision IS NULL
+                      OR 1 - (embedding <=> %s) >= %s
+                  )
                 ORDER BY embedding <=> %s
                 LIMIT %s
                 """,
                 (
                     query_vector,
                     UUID(document_id),
+                    min_score,
                     query_vector,
+                    min_score,
+                    query_vector,
+                    top_k,
+                ),
+            )
+
+            rows = cursor.fetchall()
+
+    return [
+        {
+            "chunk_id": row[0],
+            "page": row[1],
+            "text": row[2],
+            "score": round(float(row[3]), 4),
+        }
+        for row in rows
+    ]
+
+
+def get_document_filename(document_id: str) -> str | None:
+    """Return the original filename of an indexed document."""
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT filename
+                FROM documents
+                WHERE id = %s
+                """,
+                (UUID(document_id),),
+            )
+
+            row = cursor.fetchone()
+
+    return row[0] if row else None
+
+
+
+def search_keyword_chunks(
+    document_id: str,
+    query: str,
+    top_k: int = 10,
+) -> list[dict]:
+    """Search document chunks using PostgreSQL Full-Text Search."""
+
+    if not query.strip():
+        raise ValueError("Search query cannot be empty")
+
+    if not 1 <= top_k <= 20:
+        raise ValueError("top_k must be between 1 and 20")
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                WITH query_terms AS (
+                    SELECT plainto_tsquery('german', %s) AS original_query
+                ),
+                expanded_query AS (
+                    SELECT to_tsquery(
+                        'german',
+                        string_agg(
+                            quote_literal(lexeme),
+                            ' | '
+                        )
+                    ) AS search_query
+                    FROM query_terms,
+                    unnest(
+                        tsvector_to_array(
+                            to_tsvector(
+                                'german',
+                                query_terms.original_query::text
+                            )
+                        )
+                    ) AS lexeme
+                )
+                SELECT
+                    c.chunk_index,
+                    c.page_number,
+                    c.content,
+                    ts_rank(
+                        to_tsvector('german', c.content),
+                        q.search_query
+                    ) AS rank
+                FROM document_chunks AS c
+                CROSS JOIN expanded_query AS q
+                WHERE c.document_id = %s
+                  AND q.search_query IS NOT NULL
+                  AND to_tsvector('german', c.content) @@ q.search_query
+                ORDER BY rank DESC, c.chunk_index ASC
+                LIMIT %s
+                """,
+                (
+                    query,
+                    UUID(document_id),
                     top_k,
                 ),
             )
