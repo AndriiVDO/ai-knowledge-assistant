@@ -22,7 +22,7 @@ Upload PDF documents, search their content semantically, and ask questions using
 
 - Multilingual embeddings using `intfloat/multilingual-e5-small`
 - Semantic vector search with PostgreSQL and pgvector
-- Hybrid retrieval for AI answers: vector search and German full-text search combined with Reciprocal Rank Fusion
+- Optional hybrid retrieval (`"search_mode": "hybrid"`): vector search and German full-text search combined with Reciprocal Rank Fusion
 - Retrieval of relevant PDF text chunks
 - Local LLM integration using Ollama and Qwen2.5
 - Optional OpenAI API integration
@@ -352,6 +352,29 @@ python -m evaluation.evaluate_retrieval my_questions.json --chunk-size 500 --ove
 The script uses the same PDF extraction, chunking and embedding model as the application but keeps everything in memory, so it needs neither PostgreSQL nor Ollama. It reports the hit rate (expected page in the top results), Hit@1 and MRR, and lists every miss. Changing `--chunk-size`, `--overlap` or `--top-k` shows whether a change improves retrieval.
 
 The example question set uses a small fictional PDF (`evaluation/sample_handbook.pdf`). For meaningful numbers, create a question file for your own documents.
+
+To compare semantic and hybrid search on the same questions, start PostgreSQL and run:
+
+```powershell
+python -m evaluation.compare_search_modes evaluation/questions.german.json
+```
+
+The PDF is a fictional German manual. It is indexed temporarily and removed afterwards.
+
+Results for 16 answerable questions, top 3 (22 December 2026, `multilingual-e5-small`):
+
+| Questions              | Mode     | Hit rate | Hit@1 | MRR   |
+| ---------------------- | -------- | -------- | ----- | ----- |
+| All (16)               | Semantic | 100%     | 81%   | 0.906 |
+| All (16)               | Hybrid   | 94%      | 69%   | 0.802 |
+| Exact terms (8)        | Semantic | 100%     | 88%   | 0.938 |
+| Exact terms (8)        | Hybrid   | 100%     | 100%  | 1.000 |
+| Paraphrased (8)        | Semantic | 100%     | 75%   | 0.875 |
+| Paraphrased (8)        | Hybrid   | 88%      | 38%   | 0.604 |
+
+Hybrid search ranked exact terms such as model numbers slightly better but was clearly worse for paraphrased questions, so semantic search is the default. The set is small and only shows a tendency.
+
+Two of the four questions without an answer in the manual scored a higher cosine similarity than some answerable ones. A fixed `min_score` therefore cannot detect unanswerable questions reliably.
 
 ### Frontend checks
 

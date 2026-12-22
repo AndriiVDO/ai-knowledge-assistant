@@ -1,5 +1,6 @@
 
 import os
+import re
 
 from dotenv import load_dotenv
 from ollama import Client
@@ -10,6 +11,9 @@ load_dotenv()
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:4b")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+
+NO_ANSWER_MESSAGE = "У документі не знайдено інформації для відповіді."
+PAGE_REFERENCE = re.compile(r"\[Page \d+\]")
 
 SYSTEM_PROMPT = """
 You are an accurate document question-answering assistant.
@@ -54,6 +58,17 @@ MATHEMATICAL FORMATTING RULES:
 - If the document does not contain enough information, clearly say so.
 """
 
+def _check_answer(answer: str | None) -> str:
+    """Replace an answer that is empty or contains only page references."""
+
+    text = (answer or "").strip()
+
+    if not PAGE_REFERENCE.sub("", text).strip(" \n\t.,;:-"):
+        return NO_ANSWER_MESSAGE
+
+    return text
+
+
 def generate_answer(question: str, context: str) -> str:
     """Generate a grounded answer using the selected LLM."""
 
@@ -61,11 +76,16 @@ def generate_answer(question: str, context: str) -> str:
         raise ValueError("Question cannot be empty")
 
     if not context.strip():
-        return "У документі не знайдено інформації для відповіді."
+        return NO_ANSWER_MESSAGE
 
     user_prompt = (
         f"DOCUMENT CONTEXT:\n{context}\n\n"
-        f"USER QUESTION:\n{question}"
+        f"USER QUESTION:\n{question}\n\n"
+        "First check whether the context answers the question. If it does "
+        "not, say in one sentence, in the language of the question, that the "
+        "document contains no information about it, and cite no page. "
+        "If it does, answer in full sentences and put the page after the "
+        "facts it supports, for example [Page 1]."
     )
 
     if LLM_PROVIDER == "ollama":
@@ -85,7 +105,7 @@ def generate_answer(question: str, context: str) -> str:
             },
         )
 
-        return response.message.content or ""
+        return _check_answer(response.message.content)
 
     if LLM_PROVIDER == "openai":
         client = OpenAI()
@@ -98,6 +118,6 @@ def generate_answer(question: str, context: str) -> str:
             store=False,
         )
 
-        return response.output_text
+        return _check_answer(response.output_text)
 
     raise ValueError(f"Unsupported LLM provider: {LLM_PROVIDER}")

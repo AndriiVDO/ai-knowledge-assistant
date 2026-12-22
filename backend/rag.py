@@ -13,7 +13,7 @@ def retrieve_context(
     question: str,
     top_k: int = 3,
     min_score: float | None = None,
-    search_mode: SearchMode = "hybrid",
+    search_mode: SearchMode = "semantic",
 ) -> dict:
     """Retrieve relevant chunks and prepare LLM context."""
 
@@ -53,7 +53,7 @@ def retrieve_context(
         chunk_id = result["chunk_id"]
 
         context_parts.append(
-            f"[Source: page {page}, chunk {chunk_id}]\n"
+            f"[Page {page}]\n"
             f"{result['text']}"
         )
 
